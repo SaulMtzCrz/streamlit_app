@@ -282,7 +282,8 @@ class MainDashboardPage:
                 .select("id, nombre, dias_anticipacion") \
                 .eq("usuario_id",st.session_state["usuario_id"]) \
                 .execute()
-            tarjetas_dict = {t["id"]: t for t in st.session_state["db_cards"]}
+            
+            tarjetas_dict = {t["id"]: t for t in st.session_state["db_cards"].data}
 
             #Consultar compras activas
             compras = supabase.table("compras") \
@@ -334,6 +335,9 @@ class MainDashboardPage:
 
                 if dias_restantes <= dias_anticipacion:
                     st.session_state["pagos_proximos"] = True
+                    print("hay pagos pendientes")
+                else:
+                    print("sin pagos pendientes")
             
             return None
         except Exception as e:
