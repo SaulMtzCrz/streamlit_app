@@ -335,9 +335,6 @@ class MainDashboardPage:
 
                 if dias_restantes <= dias_anticipacion:
                     st.session_state["pagos_proximos"] = True
-                    print("hay pagos pendientes")
-                else:
-                    print("sin pagos pendientes")
             
             return None
         except Exception as e:
