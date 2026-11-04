@@ -260,16 +260,13 @@ class MainDashboardPage:
                 .execute().data
             
             total_pendiente = sum(p["monto"] for p in pagos_pendientes if not p["pagado"])
-
-            compra_id = 0
-            precio = []
-
+            montos_unicos = {}
             for p in pagos_pendientes:
-                if compra_id != p['compra_id']:
-                    compra_id = p['compra_id']
-                    precio.append(p['monto'])
+                if p['pagado'] is not True:
+                    montos_unicos[p['compra_id']] = p["monto"]
+            total = sum(montos_unicos.values())
             
-            return total_pendiente,sum(precio)
+            return total_pendiente,total
         except Exception as e:
             st.error(f"Ocurrió un error al consultar compras {e}")
             return 0
