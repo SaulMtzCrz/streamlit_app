@@ -13,6 +13,34 @@ supabase = get_supabase()
 
 class MainDashboardPage:
     """Página principal con navegación lateral y vistas personalizadas."""
+    def enviar_mensaje_telegram(self, mensaje):
+        """
+        Envía un mensaje a un chat de Telegram usando la API de Telegram.
+        
+        Args:
+            mensaje (str): El mensaje que se enviará.
+        """
+        import requests
+
+        # Reemplaza estos valores con tu token y chat_id
+        token = st.secrets["TELEGRAM_TOKEN"]
+        chat_id = st.secrets["TELEGRAM_ID"]
+
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": mensaje
+        }
+
+        try:
+            response = requests.post(url, data=payload)
+            if response.status_code == 200:
+                st.success("Mensaje enviado a Telegram correctamente.")
+            else:
+                st.error(f"Error al enviar el mensaje: {response.text}")
+        except Exception as e:
+            st.error(f"Ocurrió un error al enviar el mensaje: {e}")
+
     def mostrar_grafico_proyecion(self):
         import pandas as pd
         from datetime import date
@@ -592,6 +620,8 @@ class MainDashboardPage:
         st.sidebar.divider()
         st.sidebar.button("Cerrar Sesión",use_container_width=True,on_click=self.logout)
 
+        # self.enviar_mensaje_telegram(f"Usuario {st.session_state['usuario_nombre']} ha iniciado sesión en el dashboard.")
+
         # 3. Renderizado condicional según la opción del menú
         if seccion == "🏠 Inicio":
             self._render_inicio()
@@ -662,15 +692,6 @@ class MainDashboardPage:
         st.title("💳 Registrar nueva compra")
         st.divider()
 
-        #obtener el usuario_id del session_state
-        # usuario_id = st.session_state.get("usuario_id")
-
-        # #consultar las tarjetas del usuario
-        # tarjetas_response = supabase.table("tarjetas") \
-        #     .select("id, nombre") \
-        #     .eq("usuario_id", usuario_id) \
-        #     .execute()
-
         tarjetas = st.session_state["db_cards"].data #lista de dicts: [{"id":1,"nombre": "banamex"}, ...]
 
         #manejar en el caso en que no haya tarjetas
@@ -739,7 +760,7 @@ class MainDashboardPage:
                         }).execute()
 
                         #obtener el id de la compra recien creada
-                        compra_id = compra_response.data[0]["id"]  # ✅
+                        compra_id = compra_response.data[0]["id"]  
 
                         # #generar los pagos programados
                         self.generar_pagos_programados(
@@ -751,6 +772,16 @@ class MainDashboardPage:
                             tarjeta = tarjeta_data,
                             pagos_heredados = 0, #por ahora, siempre 0
                         )
+
+                        enviar_mensaje_telegram = f"💳 Nueva compra registrada:\n\n" \
+                            f"Producto: {producto}\n" \
+                            f"Monto: ${monto_total:,.2f}\n" \
+                            f"Monto Mensual: ${monto_total/meses_sin_intereses:,.2f}\n" \
+                            f"Meses: {meses_sin_intereses}\n" \
+                            f"Fecha: {fecha_compra.strftime('%d/%m/%Y')}\n" \
+                            f"Tarjeta: {tarjeta}\n" 
+                        
+                        self.enviar_mensaje_telegram(enviar_mensaje_telegram)
 
                         #notificar y redirigir
                         st.toast(f"✅ Compra '{producto}' registrada.", icon="✅")
